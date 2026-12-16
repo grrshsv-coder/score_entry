@@ -270,13 +270,18 @@
     <div id="pageGradeClassSelect" class="page">
       <button class="back-btn" onclick="goBackFromGradeClassSelect()">← Back</button>
       <h1 class="school-name">Grade Analysis</h1>
-      <h3 style="color:#0ea5e9; margin-top: -5px; margin-bottom: 20px;">First Term Exam</h3>
       <hr class="divider">
+      <label style="font-weight:bold; color:#475569; display:block; margin-bottom:5px;">Select Exam</label>
+      <div class="custom-select-container">
+          <div class="custom-select-display has-value" id="display_gradeExamSelect" onclick="toggleCustomSelect('gradeExamSelect')">First Term Exam</div>
+          <div class="custom-select-options" id="options_gradeExamSelect"></div>
+          <input type="hidden" id="gradeExamSelect" value="First Term Exam">
+      </div>
       <h2>Select Class</h2>
-      <div class="list-grid" style="margin-top: 25px;">
+      <div class="list-grid" style="margin-top: 20px;">
         <button class="nav-btn sub-4" onclick="fetchAndShowGradeAnalysis('10')" style="padding: 20px; font-size: 18px;">📘 Class 10</button>
-        <button class="nav-btn sub-5" onclick="fetchAndShowGradeAnalysis('9')" style="padding: 20px; font-size: 18px;">📗 Class 9</button>
-        <button class="nav-btn sub-6" onclick="fetchAndShowGradeAnalysis('8')" style="padding: 20px; font-size: 18px;">📙 Class 8</button>
+        <button class="nav-btn sub-5" id="btnGradeClass9" onclick="fetchAndShowGradeAnalysis('9')" style="padding: 20px; font-size: 18px;">📗 Class 9</button>
+        <button class="nav-btn sub-6" id="btnGradeClass8" onclick="fetchAndShowGradeAnalysis('8')" style="padding: 20px; font-size: 18px;">📙 Class 8</button>
       </div>
       <div class="developer-credit">Designed & Developed by GRR</div>
     </div>
@@ -339,12 +344,14 @@
     <!-- PAGE 0: Select Examination -->
     <div id="page0" class="page">
       <button class="back-btn" onclick="showPage('pageClassSelect')">← Back to Classes</button>
-      <h1 class="school-name">Class 10</h1>
+      <h1 class="school-name" id="examClassTitle">Class 10</h1>
       <hr class="divider">
       <h2>Select Examination</h2>
       <div class="list-grid" style="margin-top: 25px;">
+        <button class="nav-btn sub-3" id="btnExamMT1" onclick="selectExam('First Mid Term Exam')" style="padding: 20px; font-size: 18px;">📄 First Mid Term Exam</button>
         <button class="nav-btn sub-6" onclick="selectExam('First Term Exam')" style="padding: 20px; font-size: 18px;">📄 First Term Exam</button>
-        <button class="nav-btn sub-3" onclick="selectExam('First Mid Term Exam')" style="padding: 20px; font-size: 18px;">📄 First Mid Term Exam</button>
+        <button class="nav-btn sub-4" id="btnExamMT2" onclick="selectExam('Second Mid Term Exam')" style="padding: 20px; font-size: 18px;">📄 Second Mid Term Exam</button>
+        <button class="nav-btn sub-5" onclick="selectExam('Second Term Exam')" style="padding: 20px; font-size: 18px;">📄 Second Term Exam</button>
       </div>
       <div class="developer-credit">Designed & Developed by GRR</div>
     </div>
@@ -548,7 +555,9 @@
 
     // --- MANUAL ENTRY MASTER SWITCHES ---
     const IS_FIRST_TERM_ENTRY_OPEN = true;
-    const IS_MID_TERM_ENTRY_OPEN = false; 
+    const IS_MID_TERM_ENTRY_OPEN = false;
+    const IS_SECOND_MID_TERM_ENTRY_OPEN = true;
+    const IS_SECOND_TERM_ENTRY_OPEN = true;
 
     // SCORE ENTRY GOOGLE APPS SCRIPT URL
     const scriptURL = 'https://script.google.com/macros/s/AKfycby05tkg3ElQdyLWsIwXICADRJgQYWkJQZkELLdvV-KArxfZNvWQXfgE9LRRrB3Bii-7lQ/exec';
@@ -643,6 +652,7 @@
     let currentReportType = "full"; 
     let currentReportClass = "";
     let currentGradeStd = "";
+    let currentGradeExam = "First Term Exam";
     let adminToken = ""; 
     let statusReturnPage = 'pageHome';
     let divideReturnPage = 'pageHome';
@@ -1214,8 +1224,10 @@
         showPage('pageStatus');
         
         let examOptions = [
+            {value: "First Mid Term Exam", text: "First Mid Term Exam (Class 10)"},
             {value: "First Term Exam", text: "First Term Exam"},
-            {value: "First Mid Term Exam", text: "First Mid Term Exam (Class 10)"}
+            {value: "Second Mid Term Exam", text: "Second Mid Term Exam (Class 10)"},
+            {value: "Second Term Exam", text: "Second Term Exam"}
         ];
         updateCustomSelectOptions('statusExamSelect', examOptions, 'Select Exam', 'fetchStatus');
         document.getElementById('statusListContainer').innerHTML = "<div style='text-align:center; color:#64748b;'>Please select an exam to check status.</div>";
@@ -1271,12 +1283,13 @@
         });
         
         let pendingGroups = {};
+        let isClass10OnlyExam = (examName === "First Mid Term Exam" || examName === "Second Mid Term Exam");
         
         for (let subject in teacherMapping) {
             if (subject === 'Language 1' || subject === 'Language 2' || subject === 'IT') continue;
             
             for (let cls in teacherMapping[subject]) {
-                if (examName === "First Mid Term Exam" && !cls.startsWith("10")) continue;
+                if (isClass10OnlyExam && !cls.startsWith("10")) continue;
 
                 let teacher = teacherMapping[subject][cls];
                 let totalStudents = studentsData[cls] ? studentsData[cls].length : 0;
@@ -1314,24 +1327,15 @@
     function selectStandard(std) {
         currentStandard = std;
         
+        document.getElementById('examClassTitle').textContent = "Class " + std;
         document.getElementById('divisionTitle').textContent = "Select Class " + std + " Division";
         document.getElementById('reportDivisionTitle').textContent = "Select Class " + std + " Division";
         
-        if (std === '10') {
-            document.body.style.backgroundColor = '#eef2f5';
-            showPage('page0'); 
-        } else {
-            currentExam = "First Term Exam";
-            document.querySelectorAll('.test-name').forEach(el => el.textContent = currentExam);
-            document.body.style.backgroundColor = '#e0f2fe';
-            
-            if (appMode === 'report') {
-                showPage('page4');
-            } else {
-                filterDivisionsForTeacher();
-                showPage('page1');
-            }
-        }
+        document.getElementById('btnExamMT1').style.display = (std === '10') ? 'block' : 'none';
+        document.getElementById('btnExamMT2').style.display = (std === '10') ? 'block' : 'none';
+        
+        document.body.style.backgroundColor = '#eef2f5';
+        showPage('page0');
     }
 
     function selectExam(exam) {
@@ -1340,6 +1344,8 @@
       
       if (exam === 'First Term Exam') { document.body.style.backgroundColor = '#e0f2fe'; } 
       else if (exam === 'First Mid Term Exam') { document.body.style.backgroundColor = '#fef3c7'; }
+      else if (exam === 'Second Mid Term Exam') { document.body.style.backgroundColor = '#fce7f3'; }
+      else if (exam === 'Second Term Exam') { document.body.style.backgroundColor = '#dcfce7'; }
       
       if (appMode === 'report') {
           showPage('page4');
@@ -1350,11 +1356,7 @@
     }
 
     function goBackFromDivisions() {
-        if (currentStandard === '10') {
-            showPage('page0');
-        } else {
-            showPage('pageClassSelect');
-        }
+        showPage('page0');
     }
 
     function filterDivisionsForTeacher() {
@@ -1438,7 +1440,11 @@
       
       showPage('page3');
 
-      let isEntryOpen = (currentExam === "First Term Exam") ? IS_FIRST_TERM_ENTRY_OPEN : IS_MID_TERM_ENTRY_OPEN;
+      let isEntryOpen = false;
+      if (currentExam === "First Term Exam") isEntryOpen = IS_FIRST_TERM_ENTRY_OPEN;
+      else if (currentExam === "First Mid Term Exam") isEntryOpen = IS_MID_TERM_ENTRY_OPEN;
+      else if (currentExam === "Second Mid Term Exam") isEntryOpen = IS_SECOND_MID_TERM_ENTRY_OPEN;
+      else if (currentExam === "Second Term Exam") isEntryOpen = IS_SECOND_TERM_ENTRY_OPEN;
       
       if (!isEntryOpen) {
         document.getElementById('studentListContainer').innerHTML = "<div style='text-align:center; padding:40px 20px; font-size:22px; color:#ef4444; font-weight:bold; background:#fee2e2; border-radius:8px; margin-top:20px;'>Data entry is over for this exam.</div>";
@@ -1589,10 +1595,14 @@
             return 40;
         }
 
-        if (exam === "First Term Exam") {
+        if (exam === "First Term Exam" || exam === "Second Term Exam") {
             if (subject === 'English' || subject === 'Social Science' || subject === 'Mathematics') return 80;
             return 40;
+        } else if (exam === "Second Mid Term Exam") {
+            if (subject === 'English' || subject === 'Social Science' || subject === 'Mathematics') return 40;
+            return 25;
         } else {
+            // First Mid Term Exam
             if (subject === 'Social Science' || subject === 'Mathematics') return 40;
             if (subject === 'English') {
                 if (cName.includes('A') || cName.includes('F')) return 40; 
@@ -1642,23 +1652,67 @@
                <thead>`;
                
           if (currentStandard === '10') {
-              html += `<tr><th rowspan="2" style="border-bottom: 2px solid #000000; padding: 6px; font-size: 13px; border: 1px solid #000000; text-align: left; padding-left: 8px; width: 38%; font-weight: normal; color:#000000;">Subject</th><th colspan="2" style="border-bottom: 1px solid #000000; padding: 6px; font-size: 13px; border: 1px solid #000000; font-weight: normal; color:#000000;">Mid Term</th><th colspan="2" style="border-bottom: 1px solid #000000; padding: 6px; font-size: 13px; border: 1px solid #000000; font-weight: normal; color:#000000;">First Term</th></tr>
-               <tr><th style="padding: 6px; font-size: 13px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Score</th><th style="padding: 6px; font-size: 13px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Grade</th><th style="padding: 6px; font-size: 13px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Score</th><th style="padding: 6px; font-size: 13px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Grade</th></tr></thead><tbody>`;
+              html += `<tr>
+                 <th rowspan="2" style="border-bottom: 2px solid #000000; padding: 4px; font-size: 11px; border: 1px solid #000000; text-align: left; padding-left: 6px; width: 28%; font-weight: normal; color:#000000;">Subject</th>
+                 <th colspan="2" style="border-bottom: 1px solid #000000; padding: 4px; font-size: 11px; border: 1px solid #000000; font-weight: normal; color:#000000;">Mid 1</th>
+                 <th colspan="2" style="border-bottom: 1px solid #000000; padding: 4px; font-size: 11px; border: 1px solid #000000; font-weight: normal; color:#000000;">Term 1</th>
+                 <th colspan="2" style="border-bottom: 1px solid #000000; padding: 4px; font-size: 11px; border: 1px solid #000000; font-weight: normal; color:#000000;">Mid 2</th>
+                 <th colspan="2" style="border-bottom: 1px solid #000000; padding: 4px; font-size: 11px; border: 1px solid #000000; font-weight: normal; color:#000000;">Term 2</th>
+               </tr>
+               <tr>
+                 <th style="padding: 4px; font-size: 10px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Sc</th>
+                 <th style="padding: 4px; font-size: 10px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Gr</th>
+                 <th style="padding: 4px; font-size: 10px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Sc</th>
+                 <th style="padding: 4px; font-size: 10px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Gr</th>
+                 <th style="padding: 4px; font-size: 10px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Sc</th>
+                 <th style="padding: 4px; font-size: 10px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Gr</th>
+                 <th style="padding: 4px; font-size: 10px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Sc</th>
+                 <th style="padding: 4px; font-size: 10px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Gr</th>
+               </tr></thead><tbody>`;
           } else {
-              html += `<tr><th rowspan="2" style="border-bottom: 2px solid #000000; padding: 6px; font-size: 13px; border: 1px solid #000000; text-align: left; padding-left: 8px; width: 38%; font-weight: normal; color:#000000;">Subject</th><th colspan="2" style="border-bottom: 1px solid #000000; padding: 6px; font-size: 13px; border: 1px solid #000000; font-weight: normal; color:#000000;">First Term</th></tr>
-               <tr><th style="padding: 6px; font-size: 13px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Score</th><th style="padding: 6px; font-size: 13px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Grade</th></tr></thead><tbody>`;
+              html += `<tr>
+                 <th rowspan="2" style="border-bottom: 2px solid #000000; padding: 6px; font-size: 13px; border: 1px solid #000000; text-align: left; padding-left: 8px; width: 36%; font-weight: normal; color:#000000;">Subject</th>
+                 <th colspan="2" style="border-bottom: 1px solid #000000; padding: 6px; font-size: 13px; border: 1px solid #000000; font-weight: normal; color:#000000;">First Term</th>
+                 <th colspan="2" style="border-bottom: 1px solid #000000; padding: 6px; font-size: 13px; border: 1px solid #000000; font-weight: normal; color:#000000;">Second Term</th>
+               </tr>
+               <tr>
+                 <th style="padding: 6px; font-size: 12px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Score</th>
+                 <th style="padding: 6px; font-size: 12px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Grade</th>
+                 <th style="padding: 6px; font-size: 12px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Score</th>
+                 <th style="padding: 6px; font-size: 12px; border: 1px solid #000000; border-bottom: 2px solid #000000; font-weight: normal; color:#000000;">Grade</th>
+               </tr></thead><tbody>`;
           }
 
           subjectsList.forEach(sub => {
              let ftMark = pivot[student].marks["First Term Exam"][sub] !== undefined ? pivot[student].marks["First Term Exam"][sub] : '-';
              let ftGrade = ftMark !== '-' ? getGrade(ftMark, getMaxMark("First Term Exam", sub, className), className) : '-';
+             let stMark = pivot[student].marks["Second Term Exam"][sub] !== undefined ? pivot[student].marks["Second Term Exam"][sub] : '-';
+             let stGrade = stMark !== '-' ? getGrade(stMark, getMaxMark("Second Term Exam", sub, className), className) : '-';
              
              if (currentStandard === '10') {
                  let mtMark = pivot[student].marks["First Mid Term Exam"][sub] !== undefined ? pivot[student].marks["First Mid Term Exam"][sub] : '-';
                  let mtGrade = mtMark !== '-' ? getGrade(mtMark, getMaxMark("First Mid Term Exam", sub, className), className) : '-';
-                 html += `<tr><td style="padding: 6px; font-size: 14px; border: 1px solid #000000; text-align:left; padding-left:8px; font-weight: normal; color:#000000;">${sub}</td><td style="padding: 6px; font-size: 14px; border: 1px solid #000000; text-align: center; font-weight: normal; color:#000000;">${mtMark}</td><td style="padding: 6px; font-size: 14px; border: 1px solid #000000; font-weight: normal; text-align: center; color:#000000;">${mtGrade}</td><td style="padding: 6px; font-size: 14px; border: 1px solid #000000; text-align: center; font-weight: normal; color:#000000;">${ftMark}</td><td style="padding: 6px; font-size: 14px; border: 1px solid #000000; font-weight: normal; text-align: center; color:#000000;">${ftGrade}</td></tr>`;
+                 let mt2Mark = pivot[student].marks["Second Mid Term Exam"][sub] !== undefined ? pivot[student].marks["Second Mid Term Exam"][sub] : '-';
+                 let mt2Grade = mt2Mark !== '-' ? getGrade(mt2Mark, getMaxMark("Second Mid Term Exam", sub, className), className) : '-';
+                 html += `<tr>
+                    <td style="padding: 5px; font-size: 12px; border: 1px solid #000000; text-align:left; padding-left:6px; font-weight: normal; color:#000000;">${sub}</td>
+                    <td style="padding: 4px; font-size: 11px; border: 1px solid #000000; text-align: center; font-weight: normal; color:#000000;">${mtMark}</td>
+                    <td style="padding: 4px; font-size: 11px; border: 1px solid #000000; font-weight: normal; text-align: center; color:#000000;">${mtGrade}</td>
+                    <td style="padding: 4px; font-size: 11px; border: 1px solid #000000; text-align: center; font-weight: normal; color:#000000;">${ftMark}</td>
+                    <td style="padding: 4px; font-size: 11px; border: 1px solid #000000; font-weight: normal; text-align: center; color:#000000;">${ftGrade}</td>
+                    <td style="padding: 4px; font-size: 11px; border: 1px solid #000000; text-align: center; font-weight: normal; color:#000000;">${mt2Mark}</td>
+                    <td style="padding: 4px; font-size: 11px; border: 1px solid #000000; font-weight: normal; text-align: center; color:#000000;">${mt2Grade}</td>
+                    <td style="padding: 4px; font-size: 11px; border: 1px solid #000000; text-align: center; font-weight: normal; color:#000000;">${stMark}</td>
+                    <td style="padding: 4px; font-size: 11px; border: 1px solid #000000; font-weight: normal; text-align: center; color:#000000;">${stGrade}</td>
+                 </tr>`;
              } else {
-                 html += `<tr><td style="padding: 6px; font-size: 14px; border: 1px solid #000000; text-align:left; padding-left:8px; font-weight: normal; color:#000000;">${sub}</td><td style="padding: 6px; font-size: 14px; border: 1px solid #000000; text-align: center; font-weight: normal; color:#000000;">${ftMark}</td><td style="padding: 6px; font-size: 14px; border: 1px solid #000000; font-weight: normal; text-align: center; color:#000000;">${ftGrade}</td></tr>`;
+                 html += `<tr>
+                    <td style="padding: 6px; font-size: 13px; border: 1px solid #000000; text-align:left; padding-left:8px; font-weight: normal; color:#000000;">${sub}</td>
+                    <td style="padding: 6px; font-size: 13px; border: 1px solid #000000; text-align: center; font-weight: normal; color:#000000;">${ftMark}</td>
+                    <td style="padding: 6px; font-size: 13px; border: 1px solid #000000; font-weight: normal; text-align: center; color:#000000;">${ftGrade}</td>
+                    <td style="padding: 6px; font-size: 13px; border: 1px solid #000000; text-align: center; font-weight: normal; color:#000000;">${stMark}</td>
+                    <td style="padding: 6px; font-size: 13px; border: 1px solid #000000; font-weight: normal; text-align: center; color:#000000;">${stGrade}</td>
+                 </tr>`;
              }
           });
           
@@ -1680,11 +1734,7 @@
     }
 
     function goBackFromReports() {
-        if (currentStandard === '10') {
-            showPage('page0');
-        } else {
-            showPage('pageClassSelect');
-        }
+        showPage('page0');
     }
 
     function goBackFromReportsView() {
@@ -1787,7 +1837,7 @@
 
     function buildStandardTable(displayStudents, mode, subject) {
         let titleSuffix = mode === 'schoolTop10' ? " - School Rank List" : ` - Special Care (${subject})`;
-        let html = '<div style="padding: 10px; background: white;"><h2 style="font-weight: normal; color: black; text-align: center; margin-bottom: 20px;">SANSKRIT HS VATTOLI - Class ' + currentStandard + titleSuffix + '</h2>';
+        let html = '<div style="padding: 10px; background: white;"><h2 style="font-weight: normal; color: black; text-align: center; margin-bottom: 20px;">SANSKRIT HS VATTOLI - Class ' + currentStandard + ' (' + currentExam + ')' + titleSuffix + '</h2>';
         html += '<table class="marks-table" style="width: 100%; border-collapse: collapse; border: 2px solid #000; color: black;"><thead><tr>';
         html += '<th style="font-weight: normal; color: black; border: 1px solid #000; padding: 6px;">No.</th>';
         html += '<th style="font-weight: normal; color: black; border: 1px solid #000; padding: 6px;">Student Name</th>';
@@ -1867,7 +1917,15 @@
       let students = studentsData[className];
       let pivot = {};
       students.forEach(s => { 
-        pivot[s] = { total: 0, marks: { "First Term Exam": {}, "First Mid Term Exam": {} } }; 
+        pivot[s] = {
+            total: 0,
+            marks: {
+                "First Mid Term Exam": {},
+                "First Term Exam": {},
+                "Second Mid Term Exam": {},
+                "Second Term Exam": {}
+            }
+        }; 
       }); 
       
       fetchedData.forEach(row => {
@@ -1930,7 +1988,7 @@
 
       } else {
         let titleSuffix = currentReportType === 'top10' ? " (Rank List)" : "";
-        let html = '<div style="padding: 10px; background: white;"><h2 style="font-weight: normal; color: black; text-align: center; margin-bottom: 20px;">SANSKRIT HS VATTOLI - Class ' + className + titleSuffix + '</h2>';
+        let html = '<div style="padding: 10px; background: white;"><h2 style="font-weight: normal; color: black; text-align: center; margin-bottom: 20px;">SANSKRIT HS VATTOLI - Class ' + className + ' (' + currentExam + ')' + titleSuffix + '</h2>';
         html += '<table class="marks-table" style="width: 100%; border-collapse: collapse; border: 2px solid #000; color: black;"><thead><tr><th style="font-weight: normal; color: black; border: 1px solid #000; padding: 6px;">Student Name</th>';
         
         subjectsList.forEach(sub => html += `<th style="font-weight: normal; color: black; border: 1px solid #000; padding: 6px;">${sub}</th>`);
@@ -1995,7 +2053,7 @@
 
               let opt = {
                   margin:       10,
-                  filename:     currentReportType + '_' + currentReportClass + '.pdf',
+                  filename:     currentReportType + '_' + currentReportClass + '_' + currentExam.replace(/ /g, '_') + '.pdf',
                   image:        { type: 'jpeg', quality: 0.98 },
                   html2canvas:  { scale: 2, useCORS: true },
                   jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' },
@@ -2031,6 +2089,25 @@
     function goToGradeAnalysis(fromPage) {
         gradeReturnPage = fromPage || 'pageHome';
         showPage('pageGradeClassSelect');
+
+        let gradeExamOptions = [
+            {value: "First Mid Term Exam", text: "First Mid Term Exam (Class 10)"},
+            {value: "First Term Exam", text: "First Term Exam"},
+            {value: "Second Mid Term Exam", text: "Second Mid Term Exam (Class 10)"},
+            {value: "Second Term Exam", text: "Second Term Exam"}
+        ];
+        updateCustomSelectOptions('gradeExamSelect', gradeExamOptions, 'First Term Exam', 'onGradeExamChange');
+        document.getElementById('gradeExamSelect').value = "First Term Exam";
+        document.getElementById('display_gradeExamSelect').textContent = "First Term Exam";
+        document.getElementById('display_gradeExamSelect').classList.add('has-value');
+        onGradeExamChange();
+    }
+
+    function onGradeExamChange() {
+        let ex = document.getElementById('gradeExamSelect').value || "First Term Exam";
+        let isClass10Only = (ex === "First Mid Term Exam" || ex === "Second Mid Term Exam");
+        document.getElementById('btnGradeClass9').style.display = isClass10Only ? 'none' : 'block';
+        document.getElementById('btnGradeClass8').style.display = isClass10Only ? 'none' : 'block';
     }
 
     function goBackFromGradeClassSelect() {
@@ -2039,6 +2116,7 @@
     
     function fetchAndShowGradeAnalysis(std) {
         currentGradeStd = std;
+        currentGradeExam = document.getElementById('gradeExamSelect').value || "First Term Exam";
         showPage('pageGradeAnalysisView');
         document.getElementById('gradeAnalysisContainer').innerHTML = "";
         document.getElementById('gradeAnalysisMessage').style.display = 'none';
@@ -2054,7 +2132,7 @@
             document.getElementById('gradeAnalysisLoading').style.display = 'none';
             if (data.status === "success") {
                 try {
-                    processGradeAnalysis(data.data, std);
+                    processGradeAnalysis(data.data, std, currentGradeExam);
                 } catch(err) {
                     document.getElementById('gradeAnalysisMessage').textContent = "Processing Error: " + err.message;
                     document.getElementById('gradeAnalysisMessage').style.display = 'block';
@@ -2071,7 +2149,7 @@
         });
     }
 
-    function processGradeAnalysis(marksData, std) {
+    function processGradeAnalysis(marksData, std, examName) {
         let divs = ['A','B','C','D','E','F','G','H'];
         let gradesList = std === '8' ? ['A', 'B', 'C', 'D', 'E'] : ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'E'];
         
@@ -2096,7 +2174,7 @@
             let ex = row.exam || "First Mid Term Exam";
             if (ex === "SSLC Mid Term Examination") ex = "First Mid Term Exam";
 
-            if (ex === "First Term Exam" && row.className) {
+            if (ex === examName && row.className) {
                 let clsStr = String(row.className);
                 if (clsStr.startsWith(std)) {
                     let sub = row.subject;
@@ -2128,12 +2206,12 @@
             }
         });
 
-        renderGradeAnalysis(stats, totals, std, divs, gradesList);
+        renderGradeAnalysis(stats, totals, std, divs, gradesList, examName);
     }
 
-    function renderGradeAnalysis(stats, totals, std, divs, gradesList) {
+    function renderGradeAnalysis(stats, totals, std, divs, gradesList, examName) {
         let html = `<div id="gradeAnalysisPrint" style="padding: 10px; background: white; width: 100%; min-width: 900px; margin: 0; box-sizing: border-box;">`;
-        html += `<h2 style="font-weight: normal; color: black; text-align: left; margin-bottom: 20px;">SANSKRIT HS VATTOLI<br>Class ${std} - First Term Exam Grade Analysis</h2>`;
+        html += `<h2 style="font-weight: normal; color: black; text-align: left; margin-bottom: 20px;">SANSKRIT HS VATTOLI<br>Class ${std} - ${examName} Grade Analysis</h2>`;
 
         divs.forEach((div, idx) => {
             let cls = std + div;
@@ -2212,7 +2290,7 @@
 
         let opt = {
             margin:       10,
-            filename:     `Grade_Analysis_Class_${currentGradeStd}.pdf`,
+            filename:     `Grade_Analysis_Class_${currentGradeStd}_${currentGradeExam.replace(/ /g, '_')}.pdf`,
             image:        { type: 'jpeg', quality: 0.98 },
             html2canvas:  { scale: 2, useCORS: true },
             jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
