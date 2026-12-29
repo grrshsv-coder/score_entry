@@ -1019,8 +1019,7 @@
             msgDiv.style.display = 'block';
         });
     }
-
-    function processDivisionSplit(marksData, medium, numClasses) {
+function processDivisionSplit(marksData, medium, numClasses) {
         let allowedDivs = medium === 'EM' ? ['A','B','C'] : ['D','E','F','G','H'];
         let targetClasses = allowedDivs.map(d => '10' + d);
         let studentStats = {};
@@ -1032,7 +1031,7 @@
                     studentStats[key] = {
                         name: student,
                         origClass: cls,
-                        grades: { "First Term Exam": {} },
+                        grades: { "First Term Exam": {}, "Second Term Exam": {} },
                         gradeCounts: { 'A+':0, 'A':0, 'B+':0, 'B':0, 'C+':0, 'C':0, 'D+':0, 'D':0, 'E':0 },
                         hasBelowCPlus: false,
                         mustBeLastBatch: false
@@ -1045,7 +1044,7 @@
             let ex = row.exam || "First Mid Term Exam";
             if (ex === "SSLC Mid Term Examination") ex = "First Mid Term Exam";
 
-            if (ex === "First Term Exam" && row.className) {
+            if ((ex === "First Term Exam" || ex === "Second Term Exam") && row.className) {
                 let clsStr = String(row.className);
                 if (targetClasses.includes(clsStr)) {
                     let key = clsStr + "_" + row.student;
@@ -1158,7 +1157,7 @@
                     <th rowspan="2" style="border: 1px solid #000; padding: 4px; width: 6%; font-size: 11px;">No.</th>
                     <th rowspan="2" style="border: 1px solid #000; padding: 4px; width: 34%; font-size: 11px;">Student Name</th>
                     <th rowspan="2" style="border: 1px solid #000; padding: 4px; width: 6%; font-size: 11px;">Div</th>
-                    <th colspan="9" style="border: 1px solid #000; padding: 4px; width: 54%; font-size: 11px;">Grades (First Term Exam)</th>
+                    <th colspan="9" style="border: 1px solid #000; padding: 4px; width: 54%; font-size: 11px;">Grades (T1 / T2)</th>
                 </tr>
                 <tr>
                     <th style="border: 1px solid #000; padding: 2px; font-size: 10px;">L1</th><th style="border: 1px solid #000; padding: 2px; font-size: 10px;">L2</th><th style="border: 1px solid #000; padding: 2px; font-size: 10px;">EN</th>
@@ -1175,7 +1174,8 @@
                 
                 subjectsList.forEach(sub => {
                     let ft = stu.grades["First Term Exam"][sub] || '-';
-                    html += `<td style="border: 1px solid #000; padding: 2px; text-align:center; font-size:10px;">${ft}</td>`;
+                    let st = stu.grades["Second Term Exam"][sub] || '-';
+                    html += `<td style="border: 1px solid #000; padding: 2px; text-align:center; font-size:9px; line-height:1.2;">${ft}<br>${st}</td>`;
                 });
                 html += `</tr>`;
             });
